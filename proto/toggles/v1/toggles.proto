@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package toggles.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Cada módulo gera a própria cópia do código a partir deste contrato.
+option go_package = "toggles/v1;togglesv1";
+
+// ToggleDiscoveryService distribui feature-toggles do control plane para os data planes.
+service ToggleDiscoveryService {
+  // Um stream atende exatamente um namespace. A primeira mensagem do cliente
+  // deve ser Subscribe; as seguintes devem ser Ack, Nack ou Pull.
+  rpc StreamToggles(stream StreamTogglesRequest) returns (stream StreamTogglesResponse);
+}
+
+message StreamTogglesRequest {
+  oneof message {
+    Subscribe subscribe = 1;
+    Ack ack = 2;
+    Nack nack = 3;
+    Pull pull = 4;
+  }
+}
+
+message Subscribe {
+  string namespace = 1;
+  string client_id = 2;
+}
+
+// Ack confirma que o estado do cliente corresponde a `revision`.
+message Ack {
+  int64 revision = 1;
+}
+
+// Nack informa que `revision` foi rejeitada e que o estado anterior foi mantido.
+message Nack {
+  int64 revision = 1;
+  string error = 2;
+}
+
+// Pull pede o estado completo e atual do namespace. A resposta é um Snapshot,
+// mesmo que nada tenha mudado.
+message Pull {}
+
+message StreamTogglesResponse {
+  string namespace = 1;
+  oneof message {
+    Snapshot snapshot = 2;
+    Delta delta = 3;
+  }
+}
+
+enum SnapshotReason {
+  SNAPSHOT_REASON_UNSPECIFIED = 0;
+  SNAPSHOT_REASON_INITIAL = 1;  // primeira carga do stream
+  SNAPSHOT_REASON_PERIODIC = 2; // push proativo a cada PUSH_INTERVAL
+  SNAPSHOT_REASON_RESYNC = 3;   // recuperação após NACK ou regressão de revisão
+  SNAPSHOT_REASON_PULL = 4;     // resposta a um Pull
+}
+
+// Snapshot substitui todo o estado do cliente para o namespace.
+message Snapshot {
+  int64 revision = 1;
+  SnapshotReason reason = 2;
+  repeated Toggle toggles = 3;
+}
+
+// Delta leva o cliente de `from_revision` para `to_revision`.
+message Delta {
+  int64 from_revision = 1;
+  int64 to_revision = 2;
+  repeated Toggle upserted = 3;
+  repeated string removed_keys = 4;
+}
+
+message Toggle {
+  string key = 1;
+  string description = 2;
+  int64 revision = 3; // revisão do namespace na última alteração deste toggle
+  google.protobuf.Timestamp updated_at = 4;
+  oneof value {
+    bool bool_value = 5;
+    string string_value = 6;
+    double number_value = 7;
+    string json_value = 8; // documento JSON serializado
+  }
+}

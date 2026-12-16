@@ -1,0 +1,63 @@
+# Duas réplicas do control plane sobre o mesmo Postgres. Os data planes de
+# checkout ficam em réplicas diferentes para evidenciar a propagação entre elas.
+x-control-plane: &control-plane
+  build: ./control-plane
+  depends_on:
+    postgres: { condition: service_healthy }
+  networks:
+    default:
+      aliases: [control-plane] # resolve para todas as réplicas
+
+x-control-plane-env: &control-plane-env
+  STORE_DRIVER: postgres
+  DATABASE_URL: postgres://toggles:toggles@postgres:5432/toggles
+  PUSH_INTERVAL: ${PUSH_INTERVAL:-30s}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+x-data-plane: &data-plane
+  build: ./data-plane
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: toggles
+      POSTGRES_PASSWORD: toggles
+      POSTGRES_DB: toggles
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "toggles"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  control-plane-1:
+    <<: *control-plane
+    environment: { <<: *control-plane-env, REPLICA_ID: control-plane-1 }
+    ports: ["127.0.0.1:8081:8080", "127.0.0.1:9091:9090"]
+
+  control-plane-2:
+    <<: *control-plane
+    environment: { <<: *control-plane-env, REPLICA_ID: control-plane-2 }
+    ports: ["127.0.0.1:8082:8080", "127.0.0.1:9092:9090"]
+
+  frontend:
+    build: ./frontend
+    environment: { CONTROL_PLANE_URL: "http://control-plane:8080" }
+    ports: ["127.0.0.1:${FRONTEND_PORT:-3000}:3000"]
+
+  checkout-a:
+    <<: *data-plane
+    environment: { CONTROL_PLANE_ADDR: "control-plane-1:9090", NAMESPACE: checkout, CLIENT_ID: checkout-a, PULL_INTERVAL: "${PULL_INTERVAL:-60s}" }
+
+  checkout-b:
+    <<: *data-plane
+    environment: { CONTROL_PLANE_ADDR: "control-plane-2:9090", NAMESPACE: checkout, CLIENT_ID: checkout-b, PULL_INTERVAL: "${PULL_INTERVAL:-60s}" }
+
+  payments-a:
+    <<: *data-plane
+    environment: { CONTROL_PLANE_ADDR: "control-plane-2:9090", NAMESPACE: payments, CLIENT_ID: payments-a, PULL_INTERVAL: "${PULL_INTERVAL:-60s}" }
+
+volumes:
+  postgres:

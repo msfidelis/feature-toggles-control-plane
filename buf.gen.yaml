@@ -1,0 +1,14 @@
+version: v2
+plugins:
+  - local: &go ["go", "run", "google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.10"]
+    out: control-plane/gen
+    opt: paths=source_relative
+  - local: &grpc ["go", "run", "google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.5.1"]
+    out: control-plane/gen
+    opt: paths=source_relative
+  - local: *go
+    out: data-plane/gen
+    opt: paths=source_relative
+  - local: *grpc
+    out: data-plane/gen
+    opt: paths=source_relative

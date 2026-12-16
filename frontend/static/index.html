@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Feature toggles</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <aside>
+    <h1>Feature toggles</h1>
+    <div class="row">
+      <h2 id="ns-title">Namespaces</h2>
+      <button id="new-namespace" class="small">Novo</button>
+    </div>
+    <nav id="namespaces" aria-labelledby="ns-title"></nav>
+  </aside>
+
+  <main>
+    <p id="page-error" class="error" role="alert" hidden></p>
+    <section id="empty" hidden></section>
+    <section id="content" hidden>
+      <header class="row">
+        <div>
+          <h2 id="current"></h2>
+          <p id="summary" class="muted"></p>
+        </div>
+        <button id="new-toggle" class="primary">Nova toggle</button>
+      </header>
+      <ul id="toggles"></ul>
+    </section>
+  </main>
+
+  <dialog id="namespace-dialog" aria-labelledby="namespace-heading">
+    <form>
+      <h2 id="namespace-heading">Novo namespace</h2>
+      <label>Nome
+        <input name="name" required maxlength="128" pattern="[A-Za-z0-9]([A-Za-z0-9._\-]*[A-Za-z0-9])?"
+          autocomplete="off" spellcheck="false" title="Letras sem acento, números, ponto, hífen e sublinhado">
+      </label>
+      <p class="muted">Um namespace não pode ser renomeado nem removido depois.</p>
+      <p class="error" role="alert" hidden></p>
+      <footer>
+        <button type="button" data-close>Cancelar</button>
+        <button class="primary">Criar namespace</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="toggle-dialog" aria-labelledby="toggle-heading">
+    <form>
+      <h2 id="toggle-heading"></h2>
+      <label>Chave
+        <input name="key" required maxlength="128" pattern="[A-Za-z0-9]([A-Za-z0-9._\-]*[A-Za-z0-9])?"
+          autocomplete="off" spellcheck="false" title="Letras sem acento, números, ponto, hífen e sublinhado">
+      </label>
+      <label>Tipo
+        <select name="type">
+          <option value="bool">Booleano</option>
+          <option value="string">Texto</option>
+          <option value="number">Número</option>
+          <option value="json">JSON</option>
+        </select>
+      </label>
+      <p id="identity-hint" class="muted"></p>
+      <label data-type="bool">Valor
+        <select name="bool">
+          <option value="true">Ligado (true)</option>
+          <option value="false">Desligado (false)</option>
+        </select>
+      </label>
+      <label data-type="string">Valor <textarea name="string" rows="3"></textarea></label>
+      <label data-type="number">Valor <input name="number" inputmode="decimal" autocomplete="off"></label>
+      <label data-type="json">Valor <textarea name="json" rows="8" spellcheck="false" class="code"></textarea></label>
+      <label>Descrição (opcional) <input name="description" maxlength="1024" autocomplete="off"></label>
+      <p class="error" role="alert" hidden></p>
+      <footer>
+        <button type="button" data-close>Cancelar</button>
+        <button class="primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>
